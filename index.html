@@ -21,7 +21,7 @@
     box-shadow: 0 0 40px rgba(80, 120, 255, .25);
   }
   #hud {
-    position: absolute; top: 10px; left: 12px; right: 52px;
+    position: absolute; top: 10px; left: 12px; right: 92px;
     display: flex; justify-content: space-between;
     color: #cfe0ff; font-size: 15px; pointer-events: none;
     text-shadow: 0 1px 3px #000;
@@ -31,6 +31,12 @@
     background: rgba(255,255,255,.12); border: none; border-radius: 6px;
     color: #fff; font-size: 16px; width: 34px; height: 30px; cursor: pointer;
   }
+  #godBtn {
+    position: absolute; top: 6px; right: 50px;
+    background: rgba(255,255,255,.12); border: none; border-radius: 6px;
+    color: #fff; font-size: 14px; height: 30px; padding: 0 8px; cursor: pointer;
+  }
+  #godBtn.on { background: rgba(110,230,160,.5); }
 </style>
 </head>
 <body>
@@ -41,6 +47,7 @@
     <span id="best">最高 0</span>
     <span id="lives">❤❤❤</span>
   </div>
+  <button id="godBtn" title="无敌模式">🛡</button>
   <button id="muteBtn" title="静音 (M)">🔊</button>
 </div>
 <script>
@@ -103,6 +110,16 @@
     $mute.textContent = muted ? '🔇' : '🔊';
   }
   $mute.addEventListener('click', e => { e.stopPropagation(); initAudio(); toggleMute(); });
+
+  // ================= 无敌模式 =================
+  const $god = document.getElementById('godBtn');
+  let god = localStorage.getItem('pwGod') === '1';
+  function paintGod() { $god.classList.toggle('on', god); $god.textContent = god ? '🛡ON' : '🛡'; }
+  $god.addEventListener('click', e => {
+    e.stopPropagation(); god = !god;
+    localStorage.setItem('pwGod', god ? '1' : '0'); paintGod();
+  });
+  paintGod();
 
   // ================= 排行榜（localStorage Top5） =================
   function loadBoard() {
@@ -244,6 +261,7 @@
   }
 
   function hitPlayer() {
+    if (god) { explode(player.x, player.y, '#8affc3', 8, .8); sfx.hit(); return; }
     if (player.inv > 0) return;
     player.lives--; player.inv = 120; shake = 14;
     explode(player.x, player.y, '#7fd4ff', 26, 1.4);
@@ -477,6 +495,10 @@
     for (const e of enemies) drawEnemy(e);
     if (boss) drawBoss(boss);
     if (state === ST_PLAY) drawPlane(player.x, player.y, player.inv > 0);
+    if (god && state === ST_PLAY) {
+      ctx.strokeStyle = 'rgba(120,255,190,.6)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(player.x, player.y, 32, 0, 6.29); ctx.stroke();
+    }
 
     for (const p of particles) {
       ctx.globalAlpha = Math.max(0, p.life / 40);
@@ -492,6 +514,7 @@
       ctx.font = '15px sans-serif'; ctx.fillStyle = '#9db4ff';
       ctx.fillText('方向键/WASD/鼠标/触摸 移动 · 自动开火', W / 2, 160);
       ctx.fillText('P 暂停 · M 静音 · 每 500 分一个 BOSS', W / 2, 186);
+      ctx.fillText('🛡 按钮 = 无敌模式（再点一次关闭）', W / 2, 212);
       drawBoard(W / 2, 250);
       ctx.fillStyle = '#ffe08a'; ctx.font = 'bold 20px sans-serif';
       if (Math.floor(frame / 30) % 2 === 0) ctx.fillText('点击 或 按空格开始', W / 2, H - 90);
